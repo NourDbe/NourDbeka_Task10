@@ -114,6 +114,82 @@ class CommunityFeatureTest extends TestCase
         $response->assertSessionHasErrors(['name', 'city']);
     }
 
+    public function test_guest_can_view_public_community(): void
+{
+    $creator = User::factory()->create();
+    $community = $this->createCommunity($creator);
+
+    $response = $this->get(route('communities.show', $community));
+
+    $response->assertOk()
+        ->assertSee('Original Name')
+        ->assertSee('Damascus');
+}
+
+public function test_guest_cannot_view_private_community(): void
+{
+    $creator = User::factory()->create();
+
+    $community = $this->createCommunity($creator);
+    $community->update(['is_private' => true]);
+
+    $response = $this->get(route('communities.show', $community));
+
+    $response->assertForbidden();
+}
+
+public function test_approved_member_can_view_private_community(): void
+{
+    $creator = User::factory()->create();
+    $member = User::factory()->create();
+
+    $community = $this->createCommunity($creator);
+    $community->update(['is_private' => true]);
+
+    $community->memberships()->create([
+        'user_id' => $member->id,
+        'role' => MembershipRole::MEMBER,
+        'status' => MembershipStatus::APPROVED,
+        'joined_at' => now(),
+    ]);
+
+    $response = $this->actingAs($member)
+        ->get(route('communities.show', $community));
+
+    $response->assertOk()
+        ->assertSee('Original Name');
+}
+
+public function test_organizer_can_see_pending_membership_requests(): void
+{
+    $organizer = User::factory()->create();
+    $pendingUser = User::factory()->create();
+
+    $community = $this->createCommunity($organizer);
+
+    $community->memberships()->create([
+        'user_id' => $organizer->id,
+        'role' => MembershipRole::ORGANIZER,
+        'status' => MembershipStatus::APPROVED,
+        'joined_at' => now(),
+    ]);
+
+    $community->memberships()->create([
+        'user_id' => $pendingUser->id,
+        'role' => MembershipRole::MEMBER,
+        'status' => MembershipStatus::PENDING,
+    ]);
+
+    $response = $this->actingAs($organizer)
+        ->get(route('communities.show', $community));
+
+    $response->assertOk()
+        ->assertSee('Pending Membership Requests')
+        ->assertSee($pendingUser->name)
+        ->assertSee('Approve')
+        ->assertSee('Reject');
+}
+
     private function createCommunity(User $creator): Community
     {
         return Community::create([

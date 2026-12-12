@@ -29,15 +29,19 @@ class CommunityPolicy
         return $this->update($user, $community);
     }
 
-    public function view(User $user, Community $community): bool
-    {
-        if (! $community->is_private) {
-            return true;
-        }
-
-        return Membership::where('community_id', $community->id)
-            ->where('user_id', $user->id)
-            ->where('status', MembershipStatus::APPROVED->value)
-            ->exists();
+    public function view(?User $user, Community $community): bool
+{
+    if (! $community->is_private) {
+        return true;
     }
+
+    if (! $user) {
+        return false;
+    }
+
+    return Membership::where('community_id', $community->id)
+        ->where('user_id', $user->id)
+        ->where('status', MembershipStatus::APPROVED->value)
+        ->exists();
+}
 }

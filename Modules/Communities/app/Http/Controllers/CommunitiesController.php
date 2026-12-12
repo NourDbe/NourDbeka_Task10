@@ -46,11 +46,29 @@ class CommunitiesController extends Controller
     }
 
     public function show(Community $community): View
-    {
-        Gate::authorize('view', $community);
+{
+    Gate::authorize('view', $community);
 
-        return view('communities::show', compact('community'));
-    }
+    $community->load([
+        'creator',
+        'memberships.user',
+    ]);
+
+    $currentMembership = $community->memberships
+        ->firstWhere('user_id', auth()->id());
+
+    $pendingMemberships = $community->memberships
+        ->where(
+            'status',
+            \Modules\Communities\Enums\MembershipStatus::PENDING
+        );
+
+    return view('communities::show', compact(
+        'community',
+        'currentMembership',
+        'pendingMemberships'
+    ));
+}
 
     public function edit(Community $community): View
     {
