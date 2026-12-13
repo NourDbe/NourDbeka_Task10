@@ -1,8 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Communities\Http\Controllers\CommunitiesController;
+use Modules\Communities\Http\Controllers\Api\CommunitiesController;
 
-Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
-    Route::apiResource('communities', CommunitiesController::class)->names('communities');
+Route::prefix('v1')->group(function () {
+    Route::get('communities', [CommunitiesController::class, 'index'])
+        ->name('communities.index');
+
+    Route::get('communities/{community}', [CommunitiesController::class, 'show'])
+        ->name('communities.show');
 });
