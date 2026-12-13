@@ -1,5 +1,18 @@
 <x-communities::layouts.master> (x-communities::layouts.master)
 <main class="container">
+
+    @if (session('success'))
+    <div class="alert alert-success">
+        {{ session('success') }}
+    </div>
+@endif
+
+@if ($errors->has('membership'))
+    <div class="alert alert-danger">
+        {{ $errors->first('membership') }}
+    </div>
+@endif
+
 <h1>{{ $community->name }}</h1>
 
     <p>{{ $community->description }}</p>

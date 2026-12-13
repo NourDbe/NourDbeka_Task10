@@ -8,6 +8,7 @@ use Modules\Communities\Enums\MembershipRole;
 use Modules\Communities\Enums\MembershipStatus;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Models\Membership;
+use Modules\Communities\Services\Communityservice;
 use Tests\TestCase;
 
 class MembershipFeatureTest extends TestCase
@@ -20,11 +21,12 @@ class MembershipFeatureTest extends TestCase
         $user = User::factory()->create();
         $community = $this->createCommunity($creator);
 
-        $response = $this->actingAs($user)->postJson(
+        $response = $this->actingAs($user)->post(
             route('communities.join', $community)
         );
 
-        $response->assertSuccessful();
+        $response->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('memberships', [
             'community_id' => $community->id,
@@ -34,30 +36,39 @@ class MembershipFeatureTest extends TestCase
     }
 
     public function test_guest_cannot_request_to_join_community(): void
-    {
-        $creator = User::factory()->create();
-        $community = $this->createCommunity($creator);
+{
+    $creator = User::factory()->create();
 
-        $response = $this->postJson(
-            route('communities.join', $community)
-        );
+    $community = app(CommunityService::class)->create([
+        'name' => 'Test Community',
+        'city' => 'Damascus',
+    ], (int) $creator->id);
 
-        $response->assertUnauthorized();
-    }
+    $response = $this->postJson(
+        route('communities.join', $community)
+    );
+
+    $response->assertUnauthorized();
+
+    // يجب ألا تُنشأ عضوية للزائر
+    // العضوية الوحيدة هي عضوية المنظّم
+    $this->assertDatabaseCount('memberships', 1);
+}
 
     public function test_organizer_can_approve_membership(): void
     {
         [$community, $organizer, $membership] =
             $this->createPendingMembership();
 
-        $response = $this->actingAs($organizer)->patchJson(
+        $response = $this->actingAs($organizer)->patch(
             route('communities.memberships.approve', [
                 $community,
                 $membership,
             ])
         );
 
-        $response->assertSuccessful();
+        $response->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('memberships', [
             'id' => $membership->id,
@@ -80,7 +91,7 @@ class MembershipFeatureTest extends TestCase
             'joined_at' => now(),
         ]);
 
-        $response = $this->actingAs($member)->patchJson(
+        $response = $this->actingAs($member)->patch(
             route('communities.memberships.approve', [
                 $community,
                 $membership,
@@ -100,14 +111,15 @@ class MembershipFeatureTest extends TestCase
         [$community, $organizer, $membership] =
             $this->createPendingMembership();
 
-        $response = $this->actingAs($organizer)->patchJson(
+        $response = $this->actingAs($organizer)->patch(
             route('communities.memberships.reject', [
                 $community,
                 $membership,
             ])
         );
 
-        $response->assertSuccessful();
+        $response->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('memberships', [
             'id' => $membership->id,
@@ -128,11 +140,12 @@ class MembershipFeatureTest extends TestCase
             'joined_at' => now(),
         ]);
 
-        $response = $this->actingAs($user)->deleteJson(
+        $response = $this->actingAs($user)->delete(
             route('communities.leave', $community)
         );
 
-        $response->assertSuccessful();
+        $response->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('memberships', [
             'id' => $membership->id,
@@ -150,14 +163,15 @@ class MembershipFeatureTest extends TestCase
             'joined_at' => now(),
         ]);
 
-        $response = $this->actingAs($organizer)->patchJson(
+        $response = $this->actingAs($organizer)->patch(
             route('communities.memberships.ban', [
                 $community,
                 $membership,
             ])
         );
 
-        $response->assertSuccessful();
+        $response->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('memberships', [
             'id' => $membership->id,

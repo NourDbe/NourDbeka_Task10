@@ -3,8 +3,10 @@
 namespace Modules\Communities\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
+use DomainException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Models\Membership;
 use Modules\Communities\Services\CommunityService;
@@ -17,90 +19,98 @@ class MembershipsController extends Controller
         private readonly MembershipService $membershipService,
     ) {}
 
-    public function join(Community $community): JsonResponse
+    public function join(Community $community): RedirectResponse
     {
-        $membership = $this->communityService->requestToJoin(
+        $this->communityService->requestToJoin(
             $community,
             (int) auth()->id()
         );
 
-        return response()->json([
-            'message' => 'Membership request submitted successfully.',
-            'data' => $membership,
-        ], 201);
+        return back()->with(
+            'success',
+            'Your membership request has been submitted.'
+        );
     }
 
     public function approve(
         Community $community,
         Membership $membership
-    ): JsonResponse {
+    ): RedirectResponse {
         $this->ensureMembershipBelongsToCommunity($community, $membership);
 
         Gate::authorize('manageMembers', $community);
 
-        $membership = $this->membershipService->approve(
-            $membership,
-            auth()->user()
-        );
+        $this->handleMembershipAction(function () use ($membership) {
+            $this->membershipService->approve(
+                $membership,
+                auth()->user()
+            );
+        });
 
-        return response()->json([
-            'message' => 'Membership approved successfully.',
-            'data' => $membership,
-        ]);
+        return back()->with('success', 'Membership approved successfully.');
     }
 
     public function reject(
         Community $community,
         Membership $membership
-    ): JsonResponse {
+    ): RedirectResponse {
         $this->ensureMembershipBelongsToCommunity($community, $membership);
 
         Gate::authorize('manageMembers', $community);
 
-        $membership = $this->membershipService->reject(
-            $membership,
-            auth()->user()
-        );
+        $this->handleMembershipAction(function () use ($membership) {
+            $this->membershipService->reject(
+                $membership,
+                auth()->user()
+            );
+        });
 
-        return response()->json([
-            'message' => 'Membership rejected successfully.',
-            'data' => $membership,
-        ]);
+        return back()->with('success', 'Membership rejected successfully.');
     }
 
-    public function leave(Community $community): JsonResponse
+    public function leave(Community $community): RedirectResponse
     {
         $membership = $community->memberships()
             ->where('user_id', auth()->id())
             ->firstOrFail();
 
-        $this->membershipService->leave(
-            $membership,
-            auth()->user()
-        );
+        $this->handleMembershipAction(function () use ($membership) {
+            $this->membershipService->leave(
+                $membership,
+                auth()->user()
+            );
+        });
 
-        return response()->json([
-            'message' => 'You have left the community successfully.',
-        ]);
+        return back()->with('success', 'You have left the community.');
     }
 
     public function ban(
         Community $community,
         Membership $membership
-    ): JsonResponse {
+    ): RedirectResponse {
         $this->ensureMembershipBelongsToCommunity($community, $membership);
 
         Gate::authorize('manageMembers', $community);
 
-        $membership = $this->membershipService->ban(
-            $membership,
-            auth()->user()
-        );
+        $this->handleMembershipAction(function () use ($membership) {
+            $this->membershipService->ban(
+                $membership,
+                auth()->user()
+            );
+        });
 
-        return response()->json([
-            'message' => 'Member banned successfully.',
-            'data' => $membership,
-        ]);
+        return back()->with('success', 'Member banned successfully.');
+    }
+
+    private function handleMembershipAction(callable $action): void
+    {
+        try {
+            $action();
+        } catch (DomainException $exception) {
+            throw ValidationException::withMessages([
+                'membership' => $exception->getMessage(),
+            ]);
+        }
     }
 
     private function ensureMembershipBelongsToCommunity(
