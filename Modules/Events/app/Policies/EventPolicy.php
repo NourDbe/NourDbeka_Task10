@@ -2,14 +2,23 @@
 
 namespace Modules\Events\Policies;
 
-use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Models\User;
+use Modules\Events\Models\Event;
 
 class EventPolicy
 {
-    use HandlesAuthorization;
+    public function create(User $user): bool
+    {
+        return true;
+    }
 
-    /**
-     * Create a new policy instance.
-     */
-    public function __construct() {}
+    public function update(User $user, Event $event): bool
+    {
+        return $event->organizer_id === $user->id;
+    }
+
+    public function delete(User $user, Event $event): bool
+    {
+        return $event->organizer_id === $user->id;
+    }
 }
