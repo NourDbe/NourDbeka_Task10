@@ -1,3 +1,6 @@
 {
-    "Communities": true
+    "Communities": true,
+    "Events": true,
+    "Registrations": true,
+    "Notifications": true
 }

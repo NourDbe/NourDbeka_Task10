@@ -7,27 +7,22 @@
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
+            <directory>Modules/Registrations/tests/Unit</directory>
         </testsuite>
+
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <directory>Modules/Registrations/tests/Feature</directory>
         </testsuite>
-        <testsuites>
-    <testsuite name="Unit">
-        <directory>tests/Unit</directory>
-        <directory>Modules/Registrations/tests/Unit</directory>
-    </testsuite>
-
-    <testsuite name="Feature">
-        <directory>tests/Feature</directory>
-        <directory>Modules/Registrations/tests/Feature</directory>
-    </testsuite>
-</testsuites>
     </testsuites>
+
     <source>
         <include>
             <directory>app</directory>
+            <directory>Modules</directory>
         </include>
     </source>
+
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
@@ -41,7 +36,6 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
-        <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>

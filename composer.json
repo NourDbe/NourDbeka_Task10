@@ -8,8 +8,10 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
+        "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
-        "nwidart/laravel-modules": "^13.6"
+        "nwidart/laravel-modules": "^13.6",
+        "predis/predis": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Services\CommunityService;
+use Modules\Communities\Services\MembershipService;
 use Tests\TestCase;
 
 class CommunityApiTest extends TestCase
@@ -26,6 +27,25 @@ class CommunityApiTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.0.id', $community->id)
             ->assertJsonPath('data.0.name', 'Public Community');
+    }
+
+    public function test_guest_cannot_see_private_communities_in_listing(): void
+    {
+        $creator = User::factory()->create();
+
+        $privateCommunity = app(CommunityService::class)->create([
+            'name' => 'Private Community',
+            'city' => 'Damascus',
+            'is_private' => true,
+        ], (int) $creator->id);
+
+        $response = $this->getJson('/api/v1/communities');
+
+        $response->assertOk()
+            ->assertJsonMissing([
+                'id' => $privateCommunity->id,
+                'name' => 'Private Community',
+            ]);
     }
 
     public function test_guest_can_view_public_community(): void
@@ -66,30 +86,61 @@ class CommunityApiTest extends TestCase
     }
 
     public function test_approved_member_can_view_private_community(): void
-{
-    $creator = User::factory()->create();
-    $member = User::factory()->create();
+    {
+        $creator = User::factory()->create();
+        $member = User::factory()->create();
 
-    $community = app(CommunityService::class)->create([
-        'name' => 'Private Community',
-        'city' => 'Damascus',
-        'is_private' => true,
-    ], (int) $creator->id);
+        $community = app(CommunityService::class)->create([
+            'name' => 'Private Community',
+            'city' => 'Damascus',
+            'is_private' => true,
+        ], (int) $creator->id);
 
-    app(\Modules\Communities\Services\CommunityService::class)
-        ->requestToJoin($community, (int) $member->id);
+        app(CommunityService::class)
+            ->requestToJoin($community, (int) $member->id);
 
-    $membership = $community->memberships()
-        ->where('user_id', $member->id)
-        ->firstOrFail();
+        $membership = $community->memberships()
+            ->where('user_id', $member->id)
+            ->firstOrFail();
 
-    app(\Modules\Communities\Services\MembershipService::class)
-        ->approve($membership, $creator);
+        app(MembershipService::class)
+            ->approve($membership, $creator);
 
-    $response = $this->actingAs($member)
-        ->getJson("/api/v1/communities/{$community->id}");
+        $response = $this->actingAs($member)
+            ->getJson("/api/v1/communities/{$community->id}");
 
-    $response->assertOk()
-        ->assertJsonPath('data.id', $community->id);
-}
+        $response->assertOk()
+            ->assertJsonPath('data.id', $community->id);
+    }
+
+    public function test_approved_member_can_see_private_community_in_listing(): void
+    {
+        $creator = User::factory()->create();
+        $member = User::factory()->create();
+
+        $community = app(CommunityService::class)->create([
+            'name' => 'Private Community',
+            'city' => 'Damascus',
+            'is_private' => true,
+        ], (int) $creator->id);
+
+        app(CommunityService::class)
+            ->requestToJoin($community, (int) $member->id);
+
+        $membership = $community->memberships()
+            ->where('user_id', $member->id)
+            ->firstOrFail();
+
+        app(MembershipService::class)
+            ->approve($membership, $creator);
+
+        $response = $this->actingAs($member)
+            ->getJson('/api/v1/communities');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'id' => $community->id,
+                'name' => 'Private Community',
+            ]);
+    }
 }
