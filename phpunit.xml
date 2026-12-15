@@ -13,6 +13,7 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
             <directory>Modules/Registrations/tests/Feature</directory>
+            <directory>Modules/Notifications/tests/Feature</directory>
         </testsuite>
     </testsuites>
 
