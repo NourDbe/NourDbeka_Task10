@@ -1,90 +1,91 @@
-<x-communities::layouts.master> (x-communities::layouts.master)
-<main class="container">
+<x-layouts.app>
+    <x-slot:title>{{ $community->name }}</x-slot:title>
 
-    @if (session('success'))
-    <div class="alert alert-success">
-        {{ session('success') }}
-    </div>
-@endif
+    <section class="container">
 
-@if ($errors->has('membership'))
-    <div class="alert alert-danger">
-        {{ $errors->first('membership') }}
-    </div>
-@endif
-
-<h1>{{ $community->name }}</h1>
-
-    <p>{{ $community->description }}</p>
-    <p>City: {{ $community->city }}</p>
-    <p>Created by: {{ $community->creator->name }}</p>
-
-    <p>
-        Privacy:
-        {{ $community->is_private ? 'Private' : 'Public' }}
-    </p>
-
-    <hr>
-
-    <h2>Membership</h2>
-
-    @guest
-        <p>Please log in to join this community.</p>
-    @else
-        @if (!$currentMembership)
-            <form method="POST" action="{{ route('communities.join', $community) }}">
-                @csrf
-                <button type="submit">Request to Join</button>
-            </form>
-
-        @elseif ($currentMembership->status->value === 'pending')
-            <p>Your membership request is pending.</p>
-
-        @elseif ($currentMembership->status->value === 'approved')
-            @if ($currentMembership->role->value !== 'organizer')
-                <form method="POST" action="{{ route('communities.leave', $community) }}">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit">Leave Community</button>
-                </form>
-            @else
-                <p>You are the organizer.</p>
-            @endif
-
-        @elseif ($currentMembership->status->value === 'banned')
-            <p>You are not allowed to join this community.</p>
-
-        @else
-            <p>Your membership status: {{ $currentMembership->status->value }}</p>
+        @if (session('success'))
+            <x-alert type="success" :message="session('success')" />
         @endif
-    @endguest
 
-    @can('manageMembers', $community)
+        @if ($errors->has('membership'))
+            <x-alert type="danger" :message="$errors->first('membership')" />
+        @endif
+
+        <x-page-header
+            :title="$community->name"
+            :description="$community->description"
+        />
+
+        <p>المدينة: {{ $community->city }}</p>
+        <p>أنشأه: {{ $community->creator->name }}</p>
+        <p>
+            الخصوصية:
+            {{ $community->is_private ? 'خاص' : 'عام' }}
+        </p>
+
         <hr>
-        <h2>Pending Membership Requests</h2>
 
-        @forelse ($pendingMemberships as $membership)
-            <article>
-                <p>{{ $membership->user->name }}</p>
+        <h2>العضوية</h2>
 
-                <form method="POST"
-                      action="{{ route('communities.memberships.approve', [$community, $membership]) }}">
+        @guest
+            <p>سجّل الدخول حتى تتمكن من الانضمام إلى المجتمع.</p>
+        @else
+            @if (!$currentMembership)
+                <form method="POST" action="{{ route('communities.join', $community) }}">
                     @csrf
-                    @method('PATCH')
-                    <button type="submit">Approve</button>
+                    <button type="submit">طلب الانضمام</button>
                 </form>
 
-                <form method="POST"
-                 action="{{ route('communities.memberships.reject', [$community, $membership]) }}">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit">Reject</button>
-                </form>
-            </article>
-        @empty
-            <p>No pending requests.</p>
-        @endforelse
-    @endcan
-</main>
+            @elseif ($currentMembership->status->value === 'pending')
+                <x-status-badge status="pending" />
+                <p>طلب انضمامك قيد المراجعة.</p>
 
-</x-communities::layouts.master>
+            @elseif ($currentMembership->status->value === 'approved')
+                <x-status-badge status="confirmed" />
+
+                @if ($currentMembership->role->value !== 'organizer')
+                    <form method="POST" action="{{ route('communities.leave', $community) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit">مغادرة المجتمع</button>
+                    </form>
+                @else
+                    <p>أنت منظّم هذا المجتمع.</p>
+                @endif
+
+            @elseif ($currentMembership->status->value === 'banned')
+                <x-alert type="danger" message="لا يمكنك الانضمام إلى هذا المجتمع." />
+
+            @else
+                <p>حالة العضوية: {{ $currentMembership->status->value }}</p>
+            @endif
+        @endguest
+
+        @can('manageMembers', $community)
+            <hr>
+            <h2>طلبات الانضمام المعلّقة</h2>
+
+            @forelse ($pendingMemberships as $membership)
+                <article>
+                    <p>{{ $membership->user->name }}</p>
+
+                    <form method="POST"
+                          action="{{ route('communities.memberships.approve', [$community, $membership]) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit">قبول</button>
+                    </form>
+
+                    <form method="POST"
+                          action="{{ route('communities.memberships.reject', [$community, $membership]) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit">رفض</button>
+                    </form>
+                </article>
+            @empty
+                <x-empty-state title="لا توجد طلبات انضمام معلّقة" />
+            @endforelse
+        @endcan
+    </section>
+</x-layouts.app>

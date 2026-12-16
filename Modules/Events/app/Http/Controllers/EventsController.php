@@ -4,53 +4,51 @@ namespace Modules\Events\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Modules\Events\Models\Event;
 
 class EventsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        return view('events::index');
+        $events = Event::query()
+            ->with('organizer')
+            ->where('status', 'published')
+            ->where('is_private', false)
+            ->where('starts_at', '>=', now())
+            ->when($request->filled('city'), function ($query) use ($request) {
+                $query->where('city', 'like', '%' . $request->city . '%');
+            })
+            ->when($request->filled('type'), function ($query) use ($request) {
+                $query->where('type', $request->type);
+            })
+            ->when($request->filled('date'), function ($query) use ($request) {
+                $query->whereDate('starts_at', $request->date);
+            })
+            ->orderBy('starts_at')
+            ->paginate(9)
+            ->withQueryString();
+
+        return view('events::index', compact('events'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('events::create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request) {}
 
-    /**
-     * Show the specified resource.
-     */
     public function show($id)
     {
         return view('events::show');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit($id)
     {
         return view('events::edit');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, $id) {}
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy($id) {}
 }
