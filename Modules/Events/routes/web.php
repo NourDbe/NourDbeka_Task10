@@ -2,20 +2,30 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Events\Http\Controllers\EventsController;
-use App\Http\Controllers\Auth\LoginController;
 
-Route::resource('events', EventsController::class)->names('events');
+// Public event pages
+Route::get('/events', [EventsController::class, 'index'])
+    ->name('events.index');
 
+Route::get('/events/{event}', [EventsController::class, 'show'])
+    ->name('events.show');
 
+// Organizer actions
+Route::middleware('auth')->group(function () {
+    Route::get('/events/create', [EventsController::class, 'create'])
+        ->name('events.create');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])
-        ->name('login');
+    Route::post('/events', [EventsController::class, 'store'])
+        ->name('events.store');
 
-    Route::post('/login', [LoginController::class, 'store'])
-        ->name('login.store');
+    Route::get('/events/{event}/edit', [EventsController::class, 'edit'])
+        ->name('events.edit');
+
+    Route::put('/events/{event}', [EventsController::class, 'update'])
+        ->name('events.update');
+
+    Route::patch('/events/{event}', [EventsController::class, 'update']);
+
+    Route::delete('/events/{event}', [EventsController::class, 'destroy'])
+        ->name('events.destroy');
 });
-
-Route::post('/logout', [LoginController::class, 'destroy'])
-    ->middleware('auth')
-    ->name('logout');
