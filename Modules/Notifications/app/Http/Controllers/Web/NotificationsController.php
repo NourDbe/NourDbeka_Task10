@@ -26,7 +26,7 @@ class NotificationsController extends Controller
 
         $userNotification->markAsRead();
 
-        return back()->with('success', 'تم تحديد الإشعار كمقروء.');
+        return back()->with('success', 'Notification marked as read.');
     }
 
     public function destroy(Request $request, string $notification)
@@ -38,6 +38,6 @@ class NotificationsController extends Controller
 
         $userNotification->delete();
 
-        return back()->with('success', 'تم حذف الإشعار.');
+        return back()->with('success', 'Notification deleted.');
     }
 }
