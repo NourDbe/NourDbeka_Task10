@@ -91,4 +91,9 @@ class RegistrationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
     }
+    public function test_guest_cannot_view_registrations(): void
+{
+    $this->getJson('/api/v1/my/registrations')
+        ->assertUnauthorized();
+}
 }

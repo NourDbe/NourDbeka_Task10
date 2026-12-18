@@ -2,14 +2,13 @@
 
 namespace Modules\Registrations\Policies;
 
-use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Models\User;
+use Modules\Registrations\Models\Registration;
 
 class RegistrationPolicy
 {
-    use HandlesAuthorization;
-
-    /**
-     * Create a new policy instance.
-     */
-    public function __construct() {}
+    public function checkIn(User $user, Registration $registration): bool
+    {
+        return (int) $registration->event->organizer_id === (int) $user->id;
+    }
 }

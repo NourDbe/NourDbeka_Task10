@@ -184,10 +184,10 @@ public function test_organizer_can_see_pending_membership_requests(): void
         ->get(route('communities.show', $community));
 
     $response->assertOk()
-        ->assertSee('Pending Membership Requests')
+        ->assertSee('طلبات الانضمام المعلّقة')
         ->assertSee($pendingUser->name)
-        ->assertSee('Approve')
-        ->assertSee('Reject');
+        ->assertSee('قبول')
+        ->assertSee('رفض');
 }
 
     private function createCommunity(User $creator): Community

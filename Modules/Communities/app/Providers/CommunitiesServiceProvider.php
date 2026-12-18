@@ -4,6 +4,8 @@ namespace Modules\Communities\Providers;
 
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Communities\Contracts\CommunityMembershipChecker;
+use Modules\Communities\Services\MembershipService;
 
 class CommunitiesServiceProvider extends ModuleServiceProvider
 {
@@ -44,11 +46,20 @@ class CommunitiesServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     * 
+     *
      * @param $schedule
      */
     // protected function configureSchedules(Schedule $schedule): void
     // {
     //     $schedule->command('inspire')->hourly();
     // }
+    public function boot(): void
+{
+    parent::boot();
+
+    $this->app->bind(
+        CommunityMembershipChecker::class,
+        MembershipService::class
+    );
+}
 }

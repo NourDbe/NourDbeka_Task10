@@ -28,6 +28,13 @@ class StoreEventRequest extends FormRequest
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'registration_deadline' => ['nullable', 'date', 'before:starts_at'],
             'capacity' => ['nullable', 'integer', 'min:1'],
+            'cover_image' => [
+    'sometimes',
+    'nullable',
+    'image',
+    'mimes:jpg,jpeg,png,webp',
+    'max:2048',
+],
         ];
     }
 }

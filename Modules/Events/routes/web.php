@@ -7,17 +7,20 @@ use Modules\Events\Http\Controllers\EventsController;
 Route::get('/events', [EventsController::class, 'index'])
     ->name('events.index');
 
-Route::get('/events/{event}', [EventsController::class, 'show'])
-    ->name('events.show');
-
-// Organizer actions
+// Organizer actions: static routes before dynamic routes
 Route::middleware('auth')->group(function () {
     Route::get('/events/create', [EventsController::class, 'create'])
         ->name('events.create');
 
     Route::post('/events', [EventsController::class, 'store'])
         ->name('events.store');
+});
 
+// Dynamic event pages
+Route::get('/events/{event}', [EventsController::class, 'show'])
+    ->name('events.show');
+
+Route::middleware('auth')->group(function () {
     Route::get('/events/{event}/edit', [EventsController::class, 'edit'])
         ->name('events.edit');
 

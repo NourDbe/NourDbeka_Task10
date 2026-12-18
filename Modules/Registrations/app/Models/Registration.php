@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Events\Models\Event;
 use Modules\Registrations\Database\Factories\RegistrationFactory;
 use Modules\Registrations\Enums\RegistrationStatus;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use App\Models\AuditLog;
 
 #[UseFactory(RegistrationFactory::class)]
 class Registration extends Model
@@ -22,6 +24,7 @@ class Registration extends Model
         'status',
         'check_in_token',
         'checked_in_at',
+        'reminder_sent_at',
     ];
 
     protected function casts(): array
@@ -29,6 +32,7 @@ class Registration extends Model
         return [
             'status' => RegistrationStatus::class,
             'checked_in_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -41,4 +45,9 @@ class Registration extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function auditLogs(): MorphMany
+{
+    return $this->morphMany(AuditLog::class, 'auditable');
+}
 }

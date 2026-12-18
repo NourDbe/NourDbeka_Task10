@@ -9,7 +9,7 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::post(
         'events/{event}/registrations',
         [RegistrationsController::class, 'store']
-    );
+    )->middleware('throttle:event-registration');
 
     Route::delete(
         'registrations/{registration}',

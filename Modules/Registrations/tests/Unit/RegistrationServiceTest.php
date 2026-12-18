@@ -11,6 +11,10 @@ use Modules\Events\Models\Event;
 use Modules\Registrations\Enums\RegistrationStatus;
 use Modules\Registrations\Models\Registration;
 use Modules\Registrations\Services\RegistrationService;
+use Modules\Communities\Models\Community;
+use Modules\Communities\Models\Membership;
+use Modules\Communities\Enums\MembershipRole;
+use Modules\Communities\Enums\MembershipStatus;
 
 class RegistrationServiceTest extends TestCase
 {
@@ -140,5 +144,80 @@ class RegistrationServiceTest extends TestCase
     );
 
     $this->assertDatabaseCount('registrations', 1);
+}
+public function test_waitlisted_user_can_cancel_registration(): void
+{
+    $event = $this->publishedEvent(1);
+
+    $firstUser = User::factory()->create();
+    $secondUser = User::factory()->create();
+
+    $this->service->register($event, $firstUser->id);
+
+    $waiting = $this->service->register($event, $secondUser->id);
+
+    $cancelled = $this->service->cancel($waiting, $secondUser->id);
+
+    $this->assertEquals(
+        RegistrationStatus::CANCELLED,
+        $cancelled->status
+    );
+
+    $this->assertEquals(
+        RegistrationStatus::CONFIRMED,
+        Registration::where('event_id', $event->id)
+            ->where('user_id', $firstUser->id)
+            ->first()->status
+    );
+}
+
+public function test_private_event_requires_approved_community_membership(): void
+{
+    $event = $this->publishedEvent();
+
+    $community = Community::factory()->create();
+
+    $event->update([
+        'community_id' => $community->id,
+        'is_private' => true,
+    ]);
+
+    $user = User::factory()->create();
+
+    try {
+        $this->service->register($event, $user->id);
+        $this->fail('Private event registration should be rejected.');
+    } catch (ValidationException $exception) {
+        $this->assertArrayHasKey('event', $exception->errors());
+    }
+}
+
+public function test_approved_community_member_can_register_for_private_event(): void
+{
+    $event = $this->publishedEvent();
+
+    $community = Community::factory()->create();
+
+    $event->update([
+        'community_id' => $community->id,
+        'is_private' => true,
+    ]);
+
+    $user = User::factory()->create();
+
+    Membership::create([
+        'community_id' => $community->id,
+        'user_id' => $user->id,
+        'role' => MembershipRole::MEMBER,
+        'status' => MembershipStatus::APPROVED,
+        'joined_at' => now(),
+    ]);
+
+    $registration = $this->service->register($event, $user->id);
+
+    $this->assertEquals(
+        RegistrationStatus::CONFIRMED,
+        $registration->status
+    );
 }
 }

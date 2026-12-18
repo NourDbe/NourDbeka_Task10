@@ -1,0 +1,81 @@
+﻿{
+  "info": {
+    "name": "Lamma API v1",
+    "description": "Community, events, registrations and notifications API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key":"base_url","value":"http://127.0.0.1:8000"},
+    {"key":"token","value":""},
+    {"key":"community_id","value":"1"},
+    {"key":"event_id","value":"1"},
+    {"key":"registration_id","value":"1"},
+    {"key":"notification_id","value":"1"}
+  ],
+  "item": [
+    {
+      "name": "Communities",
+      "item": [
+        {"name":"List communities","request":{"method":"GET","url":"{{base_url}}/api/v1/communities"}},
+        {"name":"Show community","request":{"method":"GET","url":"{{base_url}}/api/v1/communities/{{community_id}}"}}
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {"name":"List events","request":{"method":"GET","url":"{{base_url}}/api/v1/events?city=Damascus"}},
+        {"name":"Show event","request":{"method":"GET","url":"{{base_url}}/api/v1/events/{{event_id}}"}},
+        {
+          "name":"Create event",
+          "request":{
+            "method":"POST",
+            "header":[
+              {"key":"Accept","value":"application/json"},
+              {"key":"Authorization","value":"Bearer {{token}}"},
+              {"key":"Content-Type","value":"application/json"}
+            ],
+            "body":{"mode":"raw","raw":"{\"title\":\"Lamma Meetup\",\"description\":\"Community meetup\",\"city\":\"Damascus\",\"type\":\"offline\",\"starts_at\":\"2027-01-20 18:00:00\",\"ends_at\":\"2027-01-20 20:00:00\",\"capacity\":30}"},
+            "url":"{{base_url}}/api/v1/events"
+          }
+        },
+        {
+          "name":"Update event",
+          "request":{
+            "method":"PATCH",
+            "header":[
+              {"key":"Accept","value":"application/json"},
+              {"key":"Authorization","value":"Bearer {{token}}"},
+              {"key":"Content-Type","value":"application/json"}
+            ],
+            "body":{"mode":"raw","raw":"{\"title\":\"Updated meetup title\"}"},
+            "url":"{{base_url}}/api/v1/events/{{event_id}}"
+          }
+        },
+        {
+          "name":"Delete event",
+          "request":{
+            "method":"DELETE",
+            "header":[{"key":"Authorization","value":"Bearer {{token}}"}],
+            "url":"{{base_url}}/api/v1/events/{{event_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrations",
+      "item": [
+        {"name":"My registrations","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/my/registrations"}},
+        {"name":"Register for event","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/events/{{event_id}}/registrations"}},
+        {"name":"Cancel registration","request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/registrations/{{registration_id}}"}}
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {"name":"List notifications","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/notifications"}},
+        {"name":"Mark notification as read","request":{"method":"PATCH","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/notifications/{{notification_id}}/read"}},
+        {"name":"Delete notification","request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{base_url}}/api/v1/notifications/{{notification_id}}"}}
+      ]
+    }
+  ]
+}

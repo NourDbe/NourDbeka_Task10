@@ -5,6 +5,7 @@ namespace Modules\Registrations\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Validation\ValidationException;
+use Modules\Communities\Contracts\CommunityMembershipChecker;
 use Modules\Events\Enums\EventStatus;
 use Modules\Events\Models\Event;
 use Modules\Registrations\Enums\RegistrationStatus;
@@ -13,9 +14,14 @@ use Modules\Registrations\Events\RegistrationConfirmed;
 use Modules\Registrations\Events\RegistrationWaitlisted;
 use Modules\Registrations\Events\WaitlistPromoted;
 use Modules\Registrations\Models\Registration;
+use Illuminate\Support\Facades\Gate;
 
 class RegistrationService
 {
+    public function __construct(
+        private CommunityMembershipChecker $membershipChecker
+    ) {}
+
     public function register(Event $event, int $userId): Registration
     {
         $registration = DB::transaction(function () use ($event, $userId) {
@@ -41,7 +47,22 @@ class RegistrationService
                 ]);
             }
 
-            $registration = Registration::where('event_id', $event->id)
+            if ($event->is_private) {
+                if (
+                    ! $event->community_id ||
+                    ! $this->membershipChecker->isApprovedMember(
+                        $event->community_id,
+                        $userId
+                    )
+                ) {
+                    throw ValidationException::withMessages([
+                        'event' => 'You must be an approved community member to register.',
+                    ]);
+                }
+            }
+
+            $registration = Registration::query()
+                ->where('event_id', $event->id)
                 ->where('user_id', $userId)
                 ->lockForUpdate()
                 ->first();
@@ -55,7 +76,8 @@ class RegistrationService
                 ]);
             }
 
-            $confirmedCount = Registration::where('event_id', $event->id)
+            $confirmedCount = Registration::query()
+                ->where('event_id', $event->id)
                 ->where('status', RegistrationStatus::CONFIRMED->value)
                 ->count();
 
@@ -83,15 +105,10 @@ class RegistrationService
             ]);
         }, 3);
 
-        // The transaction has committed successfully before dispatching.
         if ($registration->status === RegistrationStatus::CONFIRMED) {
-            EventFacade::dispatch(
-                new RegistrationConfirmed($registration)
-            );
+            EventFacade::dispatch(new RegistrationConfirmed($registration));
         } else {
-            EventFacade::dispatch(
-                new RegistrationWaitlisted($registration)
-            );
+            EventFacade::dispatch(new RegistrationWaitlisted($registration));
         }
 
         return $registration;
@@ -115,11 +132,12 @@ class RegistrationService
                     abort(403);
                 }
 
-                if (
-                    $registration->status !== RegistrationStatus::CONFIRMED
-                ) {
+                if (! in_array($registration->status, [
+                    RegistrationStatus::CONFIRMED,
+                    RegistrationStatus::WAITLISTED,
+                ], true)) {
                     throw ValidationException::withMessages([
-                        'registration' => 'Only confirmed registrations can be cancelled.',
+                        'registration' => 'This registration cannot be cancelled.',
                     ]);
                 }
 
@@ -133,22 +151,28 @@ class RegistrationService
                     ]);
                 }
 
+                $wasConfirmed = $registration->status === RegistrationStatus::CONFIRMED;
+
                 $registration->update([
                     'status' => RegistrationStatus::CANCELLED,
                 ]);
 
-                $next = Registration::query()
-                    ->where('event_id', $event->id)
-                    ->where('status', RegistrationStatus::WAITLISTED->value)
-                    ->orderBy('created_at')
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->first();
+                $next = null;
 
-                if ($next) {
-                    $next->update([
-                        'status' => RegistrationStatus::CONFIRMED,
-                    ]);
+                if ($wasConfirmed) {
+                    $next = Registration::query()
+                        ->where('event_id', $event->id)
+                        ->where('status', RegistrationStatus::WAITLISTED->value)
+                        ->orderBy('created_at')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($next) {
+                        $next->update([
+                            'status' => RegistrationStatus::CONFIRMED,
+                        ]);
+                    }
                 }
 
                 return [
@@ -159,17 +183,59 @@ class RegistrationService
             3
         );
 
-        // Both events are dispatched only after the transaction commits.
-        EventFacade::dispatch(
-            new RegistrationCancelled($cancelled)
-        );
+        EventFacade::dispatch(new RegistrationCancelled($cancelled));
 
         if ($promoted) {
-            EventFacade::dispatch(
-                new WaitlistPromoted($promoted)
-            );
+            EventFacade::dispatch(new WaitlistPromoted($promoted));
         }
 
         return $cancelled;
     }
+    public function attendees(Event $event, int $organizerId)
+{
+    abort_unless($event->organizer_id === $organizerId, 403);
+
+    return Registration::query()
+        ->with('user')
+        ->where('event_id', $event->id)
+        ->whereIn('status', [
+            RegistrationStatus::CONFIRMED->value,
+            RegistrationStatus::ATTENDED->value,
+            RegistrationStatus::WAITLISTED->value,
+        ])
+        ->orderBy('created_at')
+        ->orderBy('id')
+        ->paginate(20);
+}
+
+public function checkIn(Registration $registration, int $organizerId): Registration
+{
+    return DB::transaction(function () use ($registration, $organizerId) {
+        $locked = Registration::query()
+            ->with('event')
+            ->lockForUpdate()
+            ->findOrFail($registration->id);
+
+       Gate::authorize('checkIn', $locked);
+
+        if ($locked->status !== RegistrationStatus::CONFIRMED) {
+            throw ValidationException::withMessages([
+                'registration' => 'Only confirmed registrations can be checked in.',
+            ]);
+        }
+
+        if ($locked->checked_in_at !== null) {
+            throw ValidationException::withMessages([
+                'registration' => 'This attendee has already checked in.',
+            ]);
+        }
+
+        $locked->update([
+            'status' => RegistrationStatus::ATTENDED,
+            'checked_in_at' => now(),
+        ]);
+
+        return $locked->fresh(['event', 'user']);
+    }, 3);
+}
 }

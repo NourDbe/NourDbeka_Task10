@@ -10,6 +10,13 @@ use Modules\Communities\Models\Community;
 use Modules\Communities\Policies\CommunityPolicy;
 use Modules\Events\Models\Event;
 use Modules\Events\Policies\EventPolicy;
+use Modules\Registrations\Models\Registration;
+use Modules\Registrations\Policies\RegistrationPolicy;
+use Modules\Registrations\Observers\RegistrationObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 
 class AppServiceProvider extends ServiceProvider
@@ -40,5 +47,27 @@ class AppServiceProvider extends ServiceProvider
                 && auth()->user()->can('create', \Modules\Events\Models\Event::class);
         });
         Gate::policy(Event::class, EventPolicy::class);
+
+        Gate::policy(Registration::class, RegistrationPolicy::class);
+
+        Registration::observe(RegistrationObserver::class);
+
+        RateLimiter::for('login', function (Request $request) {
+    $email = Str::transliterate(
+        Str::lower((string) $request->input('email'))
+    );
+
+    return Limit::perMinute(5)
+        ->by($email . '|' . $request->ip());
+});
+
+RateLimiter::for('event-registration', function (Request $request) {
+    $userId = $request->user()?->id ?? $request->ip();
+    $eventId = $request->route('event')?->id
+        ?? $request->route('event');
+
+    return Limit::perMinute(5)
+        ->by($userId . '|event|' . $eventId);
+});
     }
 }

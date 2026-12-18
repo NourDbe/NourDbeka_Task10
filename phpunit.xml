@@ -5,17 +5,22 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
-            <directory>Modules/Registrations/tests/Unit</directory>
-        </testsuite>
+    <testsuite name="Unit">
+        <directory>tests/Unit</directory>
+        <directory>Modules/Communities/tests/Unit</directory>
+        <directory>Modules/Events/tests/Unit</directory>
+        <directory>Modules/Registrations/tests/Unit</directory>
+        <directory>Modules/Notifications/tests/Unit</directory>
+    </testsuite>
 
-        <testsuite name="Feature">
-            <directory>tests/Feature</directory>
-            <directory>Modules/Registrations/tests/Feature</directory>
-            <directory>Modules/Notifications/tests/Feature</directory>
-        </testsuite>
-    </testsuites>
+    <testsuite name="Feature">
+        <directory>tests/Feature</directory>
+        <directory>Modules/Communities/tests/Feature</directory>
+        <directory>Modules/Events/tests/Feature</directory>
+        <directory>Modules/Registrations/tests/Feature</directory>
+        <directory>Modules/Notifications/tests/Feature</directory>
+    </testsuite>
+</testsuites>
 
     <source>
         <include>

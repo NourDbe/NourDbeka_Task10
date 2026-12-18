@@ -9,8 +9,9 @@ use Modules\Communities\Enums\MembershipRole;
 use Modules\Communities\Enums\MembershipStatus;
 use Modules\Communities\Models\Community;
 use Modules\Communities\Models\Membership;
+use Modules\Communities\Contracts\CommunityMembershipChecker;
 
-class MembershipService
+class MembershipService implements CommunityMembershipChecker
 {
     public function approve(
         Membership $membership,
@@ -153,4 +154,14 @@ class MembershipService
             );
         }
     }
+    public function isApprovedMember(
+    int $communityId,
+    int $userId
+): bool {
+    return Membership::query()
+        ->where('community_id', $communityId)
+        ->where('user_id', $userId)
+        ->where('status', MembershipStatus::APPROVED->value)
+        ->exists();
+}
 }
